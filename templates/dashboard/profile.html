@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - SecureIT{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px;">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">Profile</h1>
+        <p class="page-subtitle">Manage your account and cryptographic keys</p>
+    </div>
+
+    <!-- Profile Information -->
+    <div class="card" style="margin-bottom: var(--space-xl);">
+        <div class="flex gap-lg items-start">
+            <div class="user-avatar" style="width: 80px; height: 80px; font-size: var(--text-2xl);">
+                {{ current_user.full_name[:2].upper() }}
+            </div>
+            <div style="flex: 1;">
+                <h2 class="h3" style="margin-bottom: var(--space-xs);">{{ current_user.full_name }}</h2>
+                <p style="color: var(--color-gray-600); margin-bottom: var(--space-sm);">{{ current_user.email }}</p>
+                <p style="color: var(--color-gray-600);">{{ current_user.organization }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Public Key Information -->
+    <div class="card" style="margin-bottom: var(--space-xl);">
+        <h2 class="h3" style="margin-bottom: var(--space-lg);">
+            <i data-lucide="key" style="width: 24px; height: 24px; display: inline; vertical-align: middle;"></i>
+            Cryptographic Keys
+        </h2>
+
+        <div class="alert alert-info" style="margin-bottom: var(--space-lg);">
+            <i data-lucide="info" class="alert-icon"></i>
+            <div class="alert-content">
+                <div class="alert-message">Your public key is stored on our servers and used to verify signatures. Your private key is kept secure by you.</div>
+            </div>
+        </div>
+
+        <!-- Public Key Fingerprint -->
+        <div style="margin-bottom: var(--space-lg);">
+            <label class="form-label">Public Key Fingerprint</label>
+            <div class="flex gap-sm items-center">
+                <input type="text" class="form-input font-mono" value="{{ current_user.public_key_fingerprint }}" readonly id="fingerprintInput">
+                <button class="btn btn-ghost" onclick="copyToClipboard('fingerprintInput')" title="Copy">
+                    <i data-lucide="copy"></i>
+                </button>
+            </div>
+            <span class="form-help">This fingerprint uniquely identifies your public key</span>
+        </div>
+
+        <!-- Public Key -->
+        <div>
+            <label class="form-label">Public Key (RSA-2048)</label>
+            <textarea class="form-textarea form-textarea-mono" rows="8" readonly id="publicKeyInput">{{ current_user.public_key }}</textarea>
+            <div class="flex gap-sm" style="margin-top: var(--space-sm);">
+                <button class="btn btn-ghost btn-sm" onclick="copyToClipboard('publicKeyInput')">
+                    <i data-lucide="copy"></i>
+                    <span>Copy Public Key</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Private Key Warning -->
+    <div class="card" style="background-color: var(--color-warning-light); border: 2px solid var(--color-warning);">
+        <h3 class="h4" style="color: var(--color-warning-dark); margin-bottom: var(--space-md);">
+            <i data-lucide="alert-triangle" style="width: 20px; height: 20px; display: inline; vertical-align: middle;"></i>
+            Private Key Security
+        </h3>
+        <p style="color: var(--color-warning-darker); margin-bottom: var(--space-md);">
+            Your private key was provided during registration and is NOT stored on our servers for security reasons.
+        </p>
+        <ul style="list-style: disc; padding-left: var(--space-lg); color: var(--color-warning-darker);">
+            <li style="margin-bottom: var(--space-sm);">Keep your private key file (.pem) in a secure location</li>
+            <li style="margin-bottom: var(--space-sm);">Never share your private key with anyone</li>
+            <li style="margin-bottom: var(--space-sm);">You need it to sign documents</li>
+            <li>If you lose it, you won't be able to sign documents</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+
+    function copyToClipboard(elementId) {
+        const input = document.getElementById(elementId);
+        input.select();
+        document.execCommand('copy');
+        showToast('Copied to clipboard!', 'success');
+    }
+</script>
+{% endblock %}

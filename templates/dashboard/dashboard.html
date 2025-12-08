@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - SecureIT{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Welcome back, {{ current_user.full_name }}!</p>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1" style="gap: var(--space-lg); margin-bottom: var(--space-2xl);">
+        <!-- Total Documents -->
+        <div class="status-card">
+            <div class="status-icon-container primary">
+                <i data-lucide="file-text" style="width: 24px; height: 24px;"></i>
+            </div>
+            <div class="status-content">
+                <div class="status-label">Total Documents</div>
+                <div class="status-value">{{ stats.total_owned }}</div>
+            </div>
+        </div>
+
+        <!-- Pending Signatures -->
+        <div class="status-card">
+            <div class="status-icon-container warning">
+                <i data-lucide="clock" style="width: 24px; height: 24px;"></i>
+            </div>
+            <div class="status-content">
+                <div class="status-label">Pending Signatures</div>
+                <div class="status-value">{{ stats.pending_to_sign }}</div>
+            </div>
+        </div>
+
+        <!-- Signed Documents -->
+        <div class="status-card">
+            <div class="status-icon-container success">
+                <i data-lucide="check-circle" style="width: 24px; height: 24px;"></i>
+            </div>
+            <div class="status-content">
+                <div class="status-label">Signed Documents</div>
+                <div class="status-value">{{ stats.signed_owned }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="card" style="margin-bottom: var(--space-2xl);">
+        <h2 class="h3" style="margin-bottom: var(--space-lg);">Quick Actions</h2>
+        <div class="flex gap-md flex-wrap">
+            <a href="{{ url_for('documents.upload') }}" class="btn btn-primary">
+                <i data-lucide="upload"></i>
+                <span>Upload Document</span>
+            </a>
+            <a href="{{ url_for('signing.pending') }}" class="btn btn-secondary">
+                <i data-lucide="pen-tool"></i>
+                <span>Sign Documents</span>
+                {% if stats.pending_to_sign > 0 %}
+                <span class="badge-count">{{ stats.pending_to_sign }}</span>
+                {% endif %}
+            </a>
+            <a href="{{ url_for('verification.index') }}" class="btn btn-ghost">
+                <i data-lucide="shield-check"></i>
+                <span>Verify Document</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Recent Documents -->
+    <div class="card">
+        <div class="flex justify-between items-center" style="margin-bottom: var(--space-lg);">
+            <h2 class="h3">Recent Documents</h2>
+            <a href="{{ url_for('documents.list_documents') }}" class="btn btn-ghost btn-sm">
+                <span>View All</span>
+                <i data-lucide="arrow-right"></i>
+            </a>
+        </div>
+
+        {% if recent_documents %}
+            <div class="flex flex-col gap-md">
+                {% for doc in recent_documents %}
+                <div class="document-card" onclick="window.location.href='{{ url_for('documents.detail', document_id=doc._id) }}'">
+                    <div class="document-icon">
+                        <i data-lucide="file-text" style="width: 24px; height: 24px;"></i>
+                    </div>
+                    <div class="document-info">
+                        <div class="document-title">{{ doc.title }}</div>
+                        <div class="document-description">{{ doc.description }}</div>
+                        <div class="document-meta">
+                            <span class="meta-item">
+                                <i data-lucide="user" style="width: 14px; height: 14px;"></i>
+                                <span>{{ doc.requested_signer_name }}</span>
+                            </span>
+                            <span class="badge badge-{{ 'success' if doc.status == 'signed' else 'warning' if doc.status == 'pending' else 'error' }}">
+                                {{ doc.status.capitalize() }}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="document-actions" onclick="event.stopPropagation()">
+                        <a href="{{ url_for('documents.detail', document_id=doc._id) }}" class="btn-icon" title="View">
+                            <i data-lucide="eye" style="width: 20px; height: 20px;"></i>
+                        </a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <i data-lucide="file-text" class="empty-state-icon"></i>
+                <div class="empty-state-title">No documents yet</div>
+                <div class="empty-state-text">Upload your first document to get started</div>
+                <a href="{{ url_for('documents.upload') }}" class="btn btn-primary">
+                    <i data-lucide="upload"></i>
+                    <span>Upload Document</span>
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Pending Signature Requests -->
+    {% if pending_requests %}
+    <div class="card" style="margin-top: var(--space-2xl);">
+        <div class="flex justify-between items-center" style="margin-bottom: var(--space-lg);">
+            <h2 class="h3">Pending Signature Requests</h2>
+            <a href="{{ url_for('signing.pending') }}" class="btn btn-ghost btn-sm">
+                <span>View All</span>
+                <i data-lucide="arrow-right"></i>
+            </a>
+        </div>
+
+        <div class="flex flex-col gap-md">
+            {% for doc in pending_requests %}
+            <div class="document-card" onclick="window.location.href='{{ url_for('signing.sign', document_id=doc._id) }}'">
+                <div class="document-icon" style="background-color: var(--color-warning-light); color: var(--color-warning);">
+                    <i data-lucide="pen-tool" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div class="document-info">
+                    <div class="document-title">{{ doc.title }}</div>
+                    <div class="document-description">{{ doc.description }}</div>
+                    <div class="document-meta">
+                        <span class="meta-item">
+                            <i data-lucide="user" style="width: 14px; height: 14px;"></i>
+                            <span>From: {{ doc.owner_name }}</span>
+                        </span>
+                        <span class="badge badge-warning">
+                            Waiting for Signature
+                        </span>
+                    </div>
+                </div>
+                <div class="document-actions" onclick="event.stopPropagation()">
+                    <a href="{{ url_for('signing.sign', document_id=doc._id) }}" class="btn btn-success btn-sm">
+                        <i data-lucide="pen-tool"></i>
+                        <span>Sign</span>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}Verification Result - SecureIT{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 800px; padding: var(--space-3xl) 0;">
+    {% if result.status == 'valid' %}
+    <!-- Valid Result -->
+    <div class="verification-result result-valid">
+        <i data-lucide="check-circle" class="result-icon"></i>
+        <h1 class="result-title" style="color: var(--color-success);">Signature Valid ✓</h1>
+        <p class="result-subtitle">Document has not been modified and signature is authentic</p>
+
+        <div class="result-divider"></div>
+
+        <div class="result-details">
+            {% if result.signer %}
+            <div class="detail-item">
+                <span class="detail-label">Signed by</span>
+                <span class="detail-value">{{ result.signer.full_name }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Organization</span>
+                <span class="detail-value">{{ result.signer.organization }}</span>
+            </div>
+            {% endif %}
+            {% if result.document %}
+            <div class="detail-item">
+                <span class="detail-label">Document</span>
+                <span class="detail-value">{{ result.document.title }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Signed on</span>
+                <span class="detail-value">{{ result.document.signature_metadata.signed_at[:19] }}</span>
+            </div>
+            {% endif %}
+            <div class="detail-item">
+                <span class="detail-label">Document Hash</span>
+                <span class="detail-value mono">{{ result.document_hash[:32] }}...</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Verification Method</span>
+                <span class="detail-value">{{ 'QR Code Scan' if result.method == 'qr_scan' else 'PDF Upload' }}</span>
+            </div>
+        </div>
+
+        <div class="result-actions">
+            <a href="{{ url_for('verification.index') }}" class="btn btn-primary">
+                <i data-lucide="shield-check"></i>
+                <span>Verify Another Document</span>
+            </a>
+            {% if current_user.is_authenticated %}
+            <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Go to Dashboard</span>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% elif result.status == 'invalid' %}
+    <!-- Invalid Result -->
+    <div class="verification-result result-invalid">
+        <i data-lucide="x-circle" class="result-icon"></i>
+        <h1 class="result-title" style="color: var(--color-error);">Signature Invalid ✗</h1>
+        <p class="result-subtitle">
+            {% if result.tampering_detected %}
+                Document has been modified after signing
+            {% else %}
+                Signature does not match or is invalid
+            {% endif %}
+        </p>
+
+        <div class="result-divider"></div>
+
+        <div class="result-details">
+            <div class="detail-item">
+                <span class="detail-label">Signature Valid</span>
+                <span class="detail-value" style="color: {{ 'var(--color-success)' if result.signature_valid else 'var(--color-error)' }};">
+                    {{ '✓ Yes' if result.signature_valid else '✗ No' }}
+                </span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Hash Match</span>
+                <span class="detail-value" style="color: {{ 'var(--color-success)' if result.hash_match else 'var(--color-error)' }};">
+                    {{ '✓ Yes' if result.hash_match else '✗ No - Document Modified' }}
+                </span>
+            </div>
+            {% if result.signer %}
+            <div class="detail-item">
+                <span class="detail-label">Signer</span>
+                <span class="detail-value">{{ result.signer.full_name }}</span>
+            </div>
+            {% endif %}
+            <div class="detail-item">
+                <span class="detail-label">Verification Method</span>
+                <span class="detail-value">{{ 'QR Code Scan' if result.method == 'qr_scan' else 'PDF Upload' }}</span>
+            </div>
+        </div>
+
+        <div class="alert alert-error">
+            <i data-lucide="alert-circle" class="alert-icon"></i>
+            <div class="alert-content">
+                <div class="alert-title">Warning</div>
+                <div class="alert-message">This document's integrity cannot be verified. Do not trust this document.</div>
+            </div>
+        </div>
+
+        <div class="result-actions">
+            <a href="{{ url_for('verification.index') }}" class="btn btn-primary">
+                <i data-lucide="shield-check"></i>
+                <span>Verify Another Document</span>
+            </a>
+        </div>
+    </div>
+
+    {% elif result.status == 'unknown' %}
+    <!-- Unknown Document -->
+    <div class="verification-result" style="background-color: var(--color-gray-50); border-color: var(--color-gray-400);">
+        <i data-lucide="help-circle" class="result-icon" style="color: var(--color-gray-500);"></i>
+        <h1 class="result-title" style="color: var(--color-gray-700);">Document Not Found</h1>
+        <p class="result-subtitle">This document is not registered in our system</p>
+
+        <div class="result-divider"></div>
+
+        <div class="alert alert-info">
+            <i data-lucide="info" class="alert-icon"></i>
+            <div class="alert-content">
+                <div class="alert-message">
+                    This document may not have been signed through SecureIT platform, or the signature data could not be found.
+                </div>
+            </div>
+        </div>
+
+        <div class="result-actions">
+            <a href="{{ url_for('verification.index') }}" class="btn btn-primary">
+                <i data-lucide="shield-check"></i>
+                <span>Try Another Document</span>
+            </a>
+        </div>
+    </div>
+
+    {% else %}
+    <!-- Error -->
+    <div class="card" style="text-align: center; padding: var(--space-3xl);">
+        <i data-lucide="alert-triangle" style="width: 64px; height: 64px; color: var(--color-error); margin: 0 auto var(--space-lg);"></i>
+        <h2 class="h2" style="margin-bottom: var(--space-md);">Verification Error</h2>
+        <p style="color: var(--color-gray-600); margin-bottom: var(--space-xl);">
+            {{ result.message or 'An error occurred during verification. Please try again.' }}
+        </p>
+        <a href="{{ url_for('verification.index') }}" class="btn btn-primary">
+            <i data-lucide="arrow-left"></i>
+            <span>Back to Verification</span>
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

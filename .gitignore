@@ -1,0 +1,56 @@
+# Environment Variables
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+ENV/
+env/
+.venv
+
+# Flask
+instance/
+.webassets-cache
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Storage folders
+storage/uploads/*
+!storage/uploads/.gitkeep
+
+storage/signed_documents/*
+!storage/signed_documents/.gitkeep
+
+storage/qr_codes/*
+!storage/qr_codes/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Private Keys (IMPORTANT: never commit private keys!)
+*.pem
+*.key
+private_keys/
+
+# Sensitive configs
+config_local.py

@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Document - SecureIT{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 900px;">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">Upload Document</h1>
+        <p class="page-subtitle">Upload a PDF document for digital signature</p>
+    </div>
+
+    <div class="grid grid-cols-1" style="gap: var(--space-2xl);">
+        <!-- Upload Form -->
+        <div class="card">
+            <form method="POST" action="{{ url_for('documents.upload') }}" enctype="multipart/form-data" id="uploadForm">
+                <!-- File Upload Area -->
+                <div class="form-group">
+                    <label class="form-label form-label-required">PDF Document</label>
+                    <div class="form-file-upload">
+                        <div class="form-file-upload-area" id="dropZone">
+                            <i data-lucide="upload-cloud" class="form-file-upload-icon"></i>
+                            <div class="form-file-upload-text">Drop your PDF here or click to browse</div>
+                            <div class="form-file-upload-hint">PDF only, maximum 10MB</div>
+                            <input type="file" name="file" id="fileInput" accept=".pdf" required>
+                        </div>
+                    </div>
+                    <div id="fileInfo" style="display: none; margin-top: var(--space-md); padding: var(--space-md); background-color: var(--color-gray-50); border-radius: var(--radius-md);">
+                        <div class="flex gap-md items-center">
+                            <i data-lucide="file-text" style="width: 24px; height: 24px; color: var(--color-primary);"></i>
+                            <div style="flex: 1;">
+                                <div class="font-semibold" id="fileName"></div>
+                                <div class="text-sm text-gray-500" id="fileSize"></div>
+                            </div>
+                            <button type="button" class="btn-icon" onclick="clearFile()" title="Remove">
+                                <i data-lucide="x"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Document Title -->
+                <div class="form-group">
+                    <label for="title" class="form-label form-label-required">Document Title</label>
+                    <input type="text" id="title" name="title" class="form-input" placeholder="Enter document title" required maxlength="200">
+                    <span class="form-help">A clear, descriptive title for this document</span>
+                </div>
+
+                <!-- Description -->
+                <div class="form-group">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea id="description" name="description" class="form-textarea" placeholder="Optional description of the document" rows="4" maxlength="1000"></textarea>
+                    <span class="form-help">Additional details about this document (optional)</span>
+                </div>
+
+                <!-- Signer Selection -->
+                <div class="form-group">
+                    <label for="signer_id" class="form-label form-label-required">Request Signature From</label>
+                    <select id="signer_id" name="signer_id" class="form-select" required>
+                        <option value="">-- Select a signer --</option>
+                        {% for user in users %}
+                        <option value="{{ user._id }}">{{ user.full_name }} ({{ user.organization }})</option>
+                        {% endfor %}
+                    </select>
+                    <span class="form-help">Select who should sign this document</span>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="flex gap-md justify-end" style="margin-top: var(--space-xl);">
+                    <a href="{{ url_for('dashboard.index') }}" class="btn btn-ghost">
+                        <span>Cancel</span>
+                    </a>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        <i data-lucide="upload"></i>
+                        <span>Upload & Request Signature</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Information Sidebar -->
+        <div class="card" style="background-color: var(--color-primary-light);">
+            <h3 class="h4" style="margin-bottom: var(--space-md);">
+                <i data-lucide="info" style="width: 20px; height: 20px; display: inline; vertical-align: middle;"></i>
+                What happens next?
+            </h3>
+            <ol style="list-style: decimal; padding-left: var(--space-lg); color: var(--color-gray-700);">
+                <li style="margin-bottom: var(--space-sm);">Your document will be hashed using SHA-256</li>
+                <li style="margin-bottom: var(--space-sm);">The selected signer will receive a signature request</li>
+                <li style="margin-bottom: var(--space-sm);">They'll sign it with their private key</li>
+                <li>You'll receive the signed document with embedded QR code</li>
+            </ol>
+        </div>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Click to browse
+    dropZone.addEventListener('click', () => fileInput.click());
+
+    // Drag & Drop
+    dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('dragover');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+        dropZone.classList.remove('dragover');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length) {
+            fileInput.files = files;
+            handleFileSelect();
+        }
+    });
+
+    // File input change
+    fileInput.addEventListener('change', handleFileSelect);
+
+    function handleFileSelect() {
+        const file = fileInput.files[0];
+        if (file) {
+            // Validate PDF
+            if (file.type !== 'application/pdf') {
+                alert('Please select a PDF file');
+                clearFile();
+                return;
+            }
+
+            // Validate size (10MB)
+            if (file.size > 10485760) {
+                alert('File size exceeds 10MB limit');
+                clearFile();
+                return;
+            }
+
+            // Show file info
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            fileInfo.style.display = 'block';
+            dropZone.style.display = 'none';
+            lucide.createIcons();
+        }
+    }
+
+    function clearFile() {
+        fileInput.value = '';
+        fileInfo.style.display = 'none';
+        dropZone.style.display = 'flex';
+    }
+
+    function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1048576) return (bytes / 1024).toFixed(2) + ' KB';
+        return (bytes / 1048576).toFixed(2) + ' MB';
+    }
+
+    // Form submission
+    document.getElementById('uploadForm').addEventListener('submit', function() {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<div class="spinner spinner-sm"></div><span>Uploading...</span>';
+    });
+</script>
+{% endblock %}

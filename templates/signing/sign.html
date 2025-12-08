@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Sign {{ document.title }} - SecureIT{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Back Button -->
+    <div style="margin-bottom: var(--space-lg);">
+        <a href="{{ url_for('signing.pending') }}" class="btn btn-ghost">
+            <i data-lucide="arrow-left"></i>
+            <span>Back to Pending</span>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1" style="gap: var(--space-2xl);">
+        <!-- Document Info -->
+        <div class="card">
+            <h2 class="h3" style="margin-bottom: var(--space-md);">Document Information</h2>
+            <div class="detail-item">
+                <span class="detail-label">Title</span>
+                <span class="detail-value">{{ document.title }}</span>
+            </div>
+            {% if document.description %}
+            <div class="detail-item">
+                <span class="detail-label">Description</span>
+                <span class="detail-value">{{ document.description }}</span>
+            </div>
+            {% endif %}
+            <div class="detail-item">
+                <span class="detail-label">From</span>
+                <span class="detail-value">{{ document.owner_name }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Document Hash</span>
+                <span class="detail-value mono" style="font-size: var(--text-xs); word-break: break-all;">{{ document.document_hash }}</span>
+            </div>
+        </div>
+
+        <!-- Signing Form -->
+        <div class="card">
+            <h2 class="h3" style="margin-bottom: var(--space-lg);">
+                <i data-lucide="pen-tool" style="width: 24px; height: 24px; display: inline; vertical-align: middle;"></i>
+                Sign Document
+            </h2>
+
+            <!-- Security Warning -->
+            <div class="alert alert-warning" style="margin-bottom: var(--space-xl);">
+                <i data-lucide="alert-triangle" class="alert-icon"></i>
+                <div class="alert-content">
+                    <div class="alert-title">Security Notice</div>
+                    <div class="alert-message">Your private key will be used locally in your browser and will NOT be sent to our servers. Never share your private key with anyone.</div>
+                </div>
+            </div>
+
+            <form method="POST" action="{{ url_for('signing.sign', document_id=document._id) }}" id="signForm">
+                <!-- Private Key Input -->
+                <div class="form-group">
+                    <label for="private_key" class="form-label form-label-required">Private Key</label>
+                    <textarea id="private_key" name="private_key" class="form-textarea form-textarea-mono" rows="10" placeholder="Paste your private key (PEM format) here..." required></textarea>
+                    <span class="form-help">The private key file (.pem) you downloaded during registration</span>
+                </div>
+
+                <!-- Key Password -->
+                <div class="form-group">
+                    <label for="key_password" class="form-label form-label-required">Private Key Password</label>
+                    <div class="form-password">
+                        <input type="password" id="key_password" name="key_password" class="form-input" placeholder="Enter the password you used during registration" required>
+                        <button type="button" class="form-password-toggle" onclick="togglePassword()">
+                            <i data-lucide="eye" id="toggleIcon"></i>
+                        </button>
+                    </div>
+                    <span class="form-help">The password you created when registering</span>
+                </div>
+
+                <!-- Info Box -->
+                <div style="background-color: var(--color-primary-light); padding: var(--space-lg); border-radius: var(--radius-md); margin-bottom: var(--space-xl);">
+                    <h4 class="h4" style="margin-bottom: var(--space-sm);">What happens when you sign:</h4>
+                    <ol style="list-style: decimal; padding-left: var(--space-lg); color: var(--color-gray-700);">
+                        <li style="margin-bottom: var(--space-xs);">Your private key signs the document hash</li>
+                        <li style="margin-bottom: var(--space-xs);">A QR code is generated with signature metadata</li>
+                        <li style="margin-bottom: var(--space-xs);">The QR code is embedded in the PDF</li>
+                        <li>The signed document is ready for download</li>
+                    </ol>
+                </div>
+
+                <!-- Actions -->
+                <div class="flex gap-md justify-end">
+                    <form method="POST" action="{{ url_for('signing.reject', document_id=document._id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to reject this request?');">
+                        <button type="submit" class="btn btn-danger">
+                            <i data-lucide="x"></i>
+                            <span>Reject Request</span>
+                        </button>
+                    </form>
+                    <button type="submit" class="btn btn-success btn-lg" id="signBtn">
+                        <i data-lucide="pen-tool"></i>
+                        <span>Sign Document</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+
+    function togglePassword() {
+        const passwordInput = document.getElementById('key_password');
+        const toggleIcon = document.getElementById('toggleIcon');
+
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            toggleIcon.setAttribute('data-lucide', 'eye-off');
+        } else {
+            passwordInput.type = 'password';
+            toggleIcon.setAttribute('data-lucide', 'eye');
+        }
+        lucide.createIcons();
+    }
+
+    document.getElementById('signForm').addEventListener('submit', function() {
+        const signBtn = document.getElementById('signBtn');
+        signBtn.disabled = true;
+        signBtn.innerHTML = '<div class="spinner spinner-sm"></div><span>Signing...</span>';
+    });
+</script>
+{% endblock %}

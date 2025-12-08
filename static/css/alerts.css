@@ -1,0 +1,168 @@
+/**
+ * Alert & Notification Components
+ */
+
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-md);
+  padding: var(--space-md);
+  border-radius: var(--radius-lg);
+  border-left: 4px solid;
+  margin-bottom: var(--space-md);
+}
+
+.alert-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.alert-content {
+  flex: 1;
+}
+
+.alert-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  margin-bottom: var(--space-xs);
+}
+
+.alert-message {
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.alert-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color var(--transition-fast);
+}
+
+.alert-close:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+/* Alert Variants */
+.alert-success {
+  background-color: var(--color-success-light);
+  border-color: var(--color-success);
+}
+
+.alert-success .alert-icon,
+.alert-success .alert-title {
+  color: var(--color-success-darker);
+}
+
+.alert-success .alert-message {
+  color: var(--color-success-darker);
+}
+
+.alert-warning {
+  background-color: var(--color-warning-light);
+  border-color: var(--color-warning);
+}
+
+.alert-warning .alert-icon,
+.alert-warning .alert-title {
+  color: var(--color-warning-darker);
+}
+
+.alert-warning .alert-message {
+  color: var(--color-warning-darker);
+}
+
+.alert-error,
+.alert-danger {
+  background-color: var(--color-error-light);
+  border-color: var(--color-error);
+}
+
+.alert-error .alert-icon,
+.alert-error .alert-title,
+.alert-danger .alert-icon,
+.alert-danger .alert-title {
+  color: var(--color-error-darker);
+}
+
+.alert-error .alert-message,
+.alert-danger .alert-message {
+  color: var(--color-error-darker);
+}
+
+.alert-info {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+}
+
+.alert-info .alert-icon,
+.alert-info .alert-title {
+  color: var(--color-primary-darker);
+}
+
+.alert-info .alert-message {
+  color: var(--color-primary-darker);
+}
+
+/* Toast Notifications */
+.toast-container {
+  position: fixed;
+  top: 80px;
+  right: 24px;
+  z-index: var(--z-tooltip);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  max-width: 360px;
+  width: 100%;
+}
+
+.toast {
+  background-color: var(--color-white);
+  border-radius: var(--radius-lg);
+  padding: var(--space-md);
+  box-shadow: var(--shadow-xl);
+  border-left: 4px solid;
+  animation: slideInRight 0.3s ease;
+}
+
+.toast.removing {
+  animation: slideOutRight 0.3s ease;
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOutRight {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 639px) {
+  .toast-container {
+    left: var(--space-md);
+    right: var(--space-md);
+    max-width: none;
+  }
+}

@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Register - SecureIT{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 600px; padding: var(--space-3xl) 0;">
+    <div class="card" style="padding: var(--space-2xl);">
+        <!-- Logo & Title -->
+        <div style="text-align: center; margin-bottom: var(--space-2xl);">
+            <div style="width: 64px; height: 64px; background-color: var(--color-primary-light); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; margin: 0 auto var(--space-lg);">
+                <i data-lucide="user-plus" style="width: 32px; height: 32px; color: var(--color-primary);"></i>
+            </div>
+            <h1 class="h2" style="margin-bottom: var(--space-xs);">Create Account</h1>
+            <p style="color: var(--color-gray-600);">Join SecureIT and start signing documents</p>
+        </div>
+
+        <!-- Important Note -->
+        <div class="alert alert-info" style="margin-bottom: var(--space-xl);">
+            <i data-lucide="info" class="alert-icon"></i>
+            <div class="alert-content">
+                <div class="alert-title">RSA Key Generation</div>
+                <div class="alert-message">An RSA key pair will be generated for you. Download and keep your private key safe!</div>
+            </div>
+        </div>
+
+        <!-- Registration Form -->
+        <form method="POST" action="{{ url_for('auth.register') }}">
+            <div class="form-group">
+                <label for="username" class="form-label form-label-required">Username</label>
+                <input type="text" id="username" name="username" class="form-input" placeholder="Choose a unique username" required autofocus pattern="[a-zA-Z0-9_]{3,50}">
+                <span class="form-help">3-50 characters, letters, numbers, and underscores only</span>
+            </div>
+
+            <div class="form-group">
+                <label for="email" class="form-label form-label-required">Email</label>
+                <input type="email" id="email" name="email" class="form-input" placeholder="your.email@example.com" required>
+            </div>
+
+            <div class="form-group">
+                <label for="full_name" class="form-label form-label-required">Full Name</label>
+                <input type="text" id="full_name" name="full_name" class="form-input" placeholder="Your full name" required>
+            </div>
+
+            <div class="form-group">
+                <label for="organization" class="form-label form-label-required">Organization</label>
+                <input type="text" id="organization" name="organization" class="form-input" placeholder="Your organization or institution" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label form-label-required">Password</label>
+                <div class="form-password">
+                    <input type="password" id="password" name="password" class="form-input" placeholder="Create a strong password" required minlength="8">
+                    <button type="button" class="form-password-toggle" onclick="togglePassword('password', 'toggleIcon1')">
+                        <i data-lucide="eye" id="toggleIcon1"></i>
+                    </button>
+                </div>
+                <span class="form-help">Minimum 8 characters with uppercase, lowercase, and number</span>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password" class="form-label form-label-required">Confirm Password</label>
+                <div class="form-password">
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-input" placeholder="Re-enter your password" required>
+                    <button type="button" class="form-password-toggle" onclick="togglePassword('confirm_password', 'toggleIcon2')">
+                        <i data-lucide="eye" id="toggleIcon2"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block" style="margin-top: var(--space-xl);">
+                <i data-lucide="key"></i>
+                <span>Create Account & Generate Keys</span>
+            </button>
+        </form>
+
+        <!-- Divider -->
+        <div class="divider-text" style="margin: var(--space-xl) 0;">
+            <span>or</span>
+        </div>
+
+        <!-- Login Link -->
+        <div style="text-align: center;">
+            <p style="color: var(--color-gray-600); margin-bottom: var(--space-sm);">Already have an account?</p>
+            <a href="{{ url_for('auth.login') }}" class="btn btn-secondary btn-block">
+                <i data-lucide="log-in"></i>
+                <span>Sign In</span>
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+
+    function togglePassword(inputId, iconId) {
+        const passwordInput = document.getElementById(inputId);
+        const toggleIcon = document.getElementById(iconId);
+
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            toggleIcon.setAttribute('data-lucide', 'eye-off');
+        } else {
+            passwordInput.type = 'password';
+            toggleIcon.setAttribute('data-lucide', 'eye');
+        }
+        lucide.createIcons();
+    }
+
+    // Password validation
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        const password = document.getElementById('password').value;
+        const confirmPassword = document.getElementById('confirm_password').value;
+
+        if (password !== confirmPassword) {
+            e.preventDefault();
+            alert('Passwords do not match!');
+            return false;
+        }
+    });
+</script>
+{% endblock %}

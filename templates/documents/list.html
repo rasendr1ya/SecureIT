@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+
+{% block title %}My Documents - SecureIT{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Page Header -->
+    <div class="page-header">
+        <h1 class="page-title">My Documents</h1>
+        <p class="page-subtitle">Manage your uploaded documents</p>
+        <div class="page-actions">
+            <a href="{{ url_for('documents.upload') }}" class="btn btn-primary">
+                <i data-lucide="upload"></i>
+                <span>Upload Document</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filters & Search -->
+    <div class="card" style="margin-bottom: var(--space-xl);">
+        <form method="GET" action="{{ url_for('documents.list_documents') }}" class="flex gap-md flex-wrap items-end">
+            <!-- Search -->
+            <div class="form-group" style="flex: 1; min-width: 250px; margin-bottom: 0;">
+                <label for="search" class="form-label">Search</label>
+                <div class="form-search">
+                    <i data-lucide="search" class="form-search-icon"></i>
+                    <input type="text" id="search" name="search" class="form-input" placeholder="Search by title or description" value="{{ search_query }}">
+                </div>
+            </div>
+
+            <!-- Status Filter -->
+            <div class="form-group" style="margin-bottom: 0;">
+                <label for="status" class="form-label">Status</label>
+                <select id="status" name="status" class="form-select" onchange="this.form.submit()">
+                    <option value="">All Status</option>
+                    <option value="pending" {% if current_status == 'pending' %}selected{% endif %}>Pending</option>
+                    <option value="signed" {% if current_status == 'signed' %}selected{% endif %}>Signed</option>
+                    <option value="rejected" {% if current_status == 'rejected' %}selected{% endif %}>Rejected</option>
+                </select>
+            </div>
+
+            <!-- Search Button -->
+            <button type="submit" class="btn btn-primary">
+                <i data-lucide="filter"></i>
+                <span>Filter</span>
+            </button>
+
+            <!-- Clear Filters -->
+            {% if search_query or current_status %}
+            <a href="{{ url_for('documents.list_documents') }}" class="btn btn-ghost">
+                <i data-lucide="x"></i>
+                <span>Clear</span>
+            </a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Documents List -->
+    {% if documents %}
+        <div class="flex flex-col gap-md">
+            {% for doc in documents %}
+            <div class="document-card" onclick="window.location.href='{{ url_for('documents.detail', document_id=doc._id) }}'">
+                <div class="document-icon">
+                    <i data-lucide="file-text" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div class="document-info">
+                    <div class="document-title">{{ doc.title }}</div>
+                    <div class="document-description">{{ doc.description or 'No description' }}</div>
+                    <div class="document-meta">
+                        <span class="meta-item">
+                            <i data-lucide="user" style="width: 14px; height: 14px;"></i>
+                            <span>Signer: {{ doc.requested_signer_name }}</span>
+                        </span>
+                        <span class="meta-item">
+                            <i data-lucide="calendar" style="width: 14px; height: 14px;"></i>
+                            <span>{{ doc.created_at.strftime('%b %d, %Y') }}</span>
+                        </span>
+                        <span class="badge badge-{{ 'success' if doc.status == 'signed' else 'warning' if doc.status == 'pending' else 'error' }}">
+                            <i data-lucide="{{ 'check-circle' if doc.status == 'signed' else 'clock' if doc.status == 'pending' else 'x-circle' }}" class="badge-icon"></i>
+                            <span>{{ doc.status.capitalize() }}</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="document-actions" onclick="event.stopPropagation()">
+                    <a href="{{ url_for('documents.detail', document_id=doc._id) }}" class="btn-icon" title="View Details">
+                        <i data-lucide="eye" style="width: 20px; height: 20px;"></i>
+                    </a>
+                    <a href="{{ url_for('documents.download', document_id=doc._id, file_type='original') }}" class="btn-icon" title="Download">
+                        <i data-lucide="download" style="width: 20px; height: 20px;"></i>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <i data-lucide="file-text" class="empty-state-icon"></i>
+            <div class="empty-state-title">
+                {% if search_query or current_status %}
+                    No documents found
+                {% else %}
+                    No documents yet
+                {% endif %}
+            </div>
+            <div class="empty-state-text">
+                {% if search_query or current_status %}
+                    Try adjusting your search or filters
+                {% else %}
+                    Upload your first document to get started
+                {% endif %}
+            </div>
+            {% if not search_query and not current_status %}
+            <a href="{{ url_for('documents.upload') }}" class="btn btn-primary">
+                <i data-lucide="upload"></i>
+                <span>Upload Document</span>
+            </a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

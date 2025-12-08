@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}500 - Server Error{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 600px; padding: var(--space-4xl) 0; text-align: center;">
+    <i data-lucide="server-crash" style="width: 120px; height: 120px; color: var(--color-error); margin: 0 auto var(--space-2xl);"></i>
+    <h1 class="text-display" style="color: var(--color-gray-900); margin-bottom: var(--space-md);">500</h1>
+    <h2 class="h2" style="margin-bottom: var(--space-md);">Internal Server Error</h2>
+    <p class="text-lg" style="color: var(--color-gray-600); margin-bottom: var(--space-2xl);">
+        Something went wrong on our end. We're working to fix it!
+    </p>
+    <div class="flex gap-md justify-center flex-wrap">
+        <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg">
+            <i data-lucide="home"></i>
+            <span>Go Home</span>
+        </a>
+        <a href="javascript:location.reload()" class="btn btn-secondary btn-lg">
+            <i data-lucide="refresh-cw"></i>
+            <span>Try Again</span>
+        </a>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

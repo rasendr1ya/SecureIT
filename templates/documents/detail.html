@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}{{ document.title }} - SecureIT{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Back Button -->
+    <div style="margin-bottom: var(--space-lg);">
+        <a href="{{ url_for('documents.list_documents') }}" class="btn btn-ghost">
+            <i data-lucide="arrow-left"></i>
+            <span>Back to Documents</span>
+        </a>
+    </div>
+
+    <div class="grid grid-cols-1" style="gap: var(--space-2xl);">
+        <!-- Document Info Card -->
+        <div class="card">
+            <div class="flex justify-between items-start" style="margin-bottom: var(--space-lg);">
+                <div style="flex: 1;">
+                    <h1 class="h2" style="margin-bottom: var(--space-sm);">{{ document.title }}</h1>
+                    <span class="badge badge-{{ 'success' if document.status == 'signed' else 'warning' if document.status == 'pending' else 'error' }}">
+                        <i data-lucide="{{ 'check-circle' if document.status == 'signed' else 'clock' if document.status == 'pending' else 'x-circle' }}" class="badge-icon"></i>
+                        <span>{{ document.status.capitalize() }}</span>
+                    </span>
+                </div>
+            </div>
+
+            {% if document.description %}
+            <p style="color: var(--color-gray-600); margin-bottom: var(--space-lg);">{{ document.description }}</p>
+            {% endif %}
+
+            <div class="divider"></div>
+
+            <!-- Document Details -->
+            <div style="display: grid; gap: var(--space-md);">
+                <div class="detail-item">
+                    <span class="detail-label">Document Owner</span>
+                    <span class="detail-value">{{ document.owner_name }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Requested Signer</span>
+                    <span class="detail-value">{{ document.requested_signer_name }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Created On</span>
+                    <span class="detail-value">{{ document.created_at.strftime('%B %d, %Y at %H:%M') }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Document Hash</span>
+                    <div class="flex gap-sm items-center">
+                        <span class="detail-value mono" style="flex: 1; word-break: break-all;">{{ document.document_hash }}</span>
+                        <button class="btn-icon-sm" onclick="copyText('{{ document.document_hash }}')" title="Copy">
+                            <i data-lucide="copy"></i>
+                        </button>
+                    </div>
+                </div>
+
+                {% if document.status == 'signed' and document.signature_metadata %}
+                <div class="detail-item">
+                    <span class="detail-label">Signed On</span>
+                    <span class="detail-value">{{ document.signature_metadata.signed_at[:19] }}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Signer Fingerprint</span>
+                    <div class="flex gap-sm items-center">
+                        <span class="detail-value mono">{{ document.signature_metadata.signer_fingerprint }}</span>
+                        <button class="btn-icon-sm" onclick="copyText('{{ document.signature_metadata.signer_fingerprint }}')" title="Copy">
+                            <i data-lucide="copy"></i>
+                        </button>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Actions -->
+            <div class="flex gap-md flex-wrap">
+                <a href="{{ url_for('documents.download', document_id=document._id, file_type='original') }}" class="btn btn-secondary">
+                    <i data-lucide="download"></i>
+                    <span>Download Original</span>
+                </a>
+
+                {% if document.status == 'signed' %}
+                <a href="{{ url_for('documents.download', document_id=document._id, file_type='signed') }}" class="btn btn-success">
+                    <i data-lucide="file-check"></i>
+                    <span>Download Signed</span>
+                </a>
+                <a href="{{ url_for('verification.index') }}" class="btn btn-ghost">
+                    <i data-lucide="shield-check"></i>
+                    <span>Verify Signature</span>
+                </a>
+                {% endif %}
+
+                {% if document.owner_id == current_user.id and document.status == 'pending' %}
+                <form method="POST" action="{{ url_for('documents.delete', document_id=document._id) }}" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this document?');">
+                    <button type="submit" class="btn btn-danger">
+                        <i data-lucide="trash-2"></i>
+                        <span>Delete</span>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    lucide.createIcons();
+
+    function copyText(text) {
+        navigator.clipboard.writeText(text).then(() => {
+            showToast('Copied to clipboard!', 'success');
+        });
+    }
+</script>
+{% endblock %}
