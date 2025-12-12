@@ -11,7 +11,7 @@ from datetime import datetime
 
 from utils.crypto import load_public_key, verify_signature, hash_document
 from utils.validators import validate_pdf_file, sanitize_filename
-from utils.pdf_handler import validate_pdf
+from utils.pdf_handler import validate_pdf, extract_metadata_from_pdf
 from utils.qr_generator import parse_qr_data, validate_qr_data
 
 verification_bp = Blueprint('verification', __name__)
@@ -55,8 +55,23 @@ def upload_verify():
         # Calculate document hash
         doc_hash = hash_document(temp_path)
 
-        # Try to find document in database by hash
+        # Try to find document in database by hash (original or signed)
         document = document_model.get_document_by_hash(doc_hash)
+
+        # If not found, try to find by signed document hash
+        if not document:
+            # Search for document where signed_document_hash matches
+            from bson.objectid import ObjectId
+            doc_result = document_model.collection.find_one({
+                "signed_document_hash": doc_hash,
+                "status": "signed"
+            })
+            if doc_result:
+                # Convert ObjectId to string for consistency
+                doc_result['_id'] = str(doc_result['_id'])
+                doc_result['owner_id'] = str(doc_result['owner_id'])
+                doc_result['requested_signer_id'] = str(doc_result['requested_signer_id'])
+                document = doc_result
 
         verification_result = {
             'verified_at': datetime.utcnow(),
@@ -65,9 +80,38 @@ def upload_verify():
         }
 
         if not document:
-            # Document not found in database
+            # Try to extract metadata to detect tampering
+            pdf_metadata = extract_metadata_from_pdf(temp_path)
+
+            if pdf_metadata and pdf_metadata.get('secureit_original_hash'):
+                # This is a signed PDF with SecureIT metadata
+                original_hash = pdf_metadata['secureit_original_hash']
+
+                # Try to find document by original hash
+                tampered_doc = document_model.get_document_by_hash(original_hash)
+
+                if tampered_doc:
+                    # Document found! This means it was tampered (hash changed)
+                    verification_result['status'] = 'invalid'
+                    verification_result['message'] = 'Document has been modified after signing'
+                    verification_result['tampering_detected'] = True
+                    verification_result['signature_valid'] = False
+                    verification_result['hash_match'] = False
+                    verification_result['document'] = tampered_doc
+
+                    # Get signer info
+                    signer = user_model.get_user_by_fingerprint(
+                        pdf_metadata['secureit_signer_fingerprint']
+                    )
+                    if signer:
+                        verification_result['signer'] = signer
+
+                    os.remove(temp_path)
+                    return render_template('verification/result.html', result=verification_result)
+
+            # Document not found - not signed through our platform
             verification_result['status'] = 'unknown'
-            verification_result['message'] = 'Document not found in our database. This document may not have been signed through our platform.'
+            verification_result['message'] = 'Document not found in our database. This document was not signed through our platform.'
 
             # Clean up
             os.remove(temp_path)
@@ -104,7 +148,9 @@ def upload_verify():
         )
 
         # Check if document hash matches (tampering detection)
-        hash_match = (doc_hash == document['document_hash'])
+        # Compare with signed_document_hash if available, otherwise original hash
+        expected_hash = document.get('signed_document_hash', document['document_hash'])
+        hash_match = (doc_hash == expected_hash)
 
         # Determine overall validity
         is_valid = signature_valid and hash_match

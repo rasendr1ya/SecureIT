@@ -177,6 +177,7 @@ class DocumentModel:
         document_id: str,
         signature: str,
         signed_file_path: str,
+        signed_document_hash: str,
         qr_code_data: str,
         qr_code_path: str,
         signer_fingerprint: str
@@ -188,6 +189,7 @@ class DocumentModel:
             document_id (str): Document ID
             signature (str): Base64 encoded signature
             signed_file_path (str): Path to signed PDF
+            signed_document_hash (str): SHA-256 hash of signed PDF
             qr_code_data (str): JSON string of QR code data
             qr_code_path (str): Path to QR code image
             signer_fingerprint (str): Signer's public key fingerprint
@@ -209,6 +211,7 @@ class DocumentModel:
                     "$set": {
                         "signature": signature,
                         "signed_file_path": signed_file_path,
+                        "signed_document_hash": signed_document_hash,
                         "signature_metadata": signature_metadata,
                         "status": "signed",
                         "updated_at": datetime.utcnow()

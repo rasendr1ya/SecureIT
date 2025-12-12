@@ -8,7 +8,7 @@ import os
 import json
 from datetime import datetime
 
-from utils.crypto import load_private_key, sign_document_hash
+from utils.crypto import load_private_key, sign_document_hash, hash_document
 from utils.qr_generator import generate_qr_code, create_signature_metadata
 from utils.pdf_handler import embed_qr_to_pdf
 from utils.validators import validate_required_field
@@ -95,7 +95,8 @@ def sign(document_id):
                 'signer_name': current_user.full_name,
                 'organization': current_user.organization,
                 'signed_at': qr_metadata['signed_at'],
-                'signer_fingerprint': current_user.public_key_fingerprint
+                'signer_fingerprint': current_user.public_key_fingerprint,
+                'original_hash': document['document_hash']  # For tampering detection
             }
 
             # Create signed PDF with embedded QR code
@@ -109,11 +110,15 @@ def sign(document_id):
                 output_path=signed_path
             )
 
+            # Calculate signed document hash for verification
+            signed_doc_hash = hash_document(signed_path)
+
             # Update document in database
             success = document_model.sign_document(
                 document_id=document_id,
                 signature=signature,
                 signed_file_path=signed_path,
+                signed_document_hash=signed_doc_hash,
                 qr_code_data=json.dumps(qr_metadata),
                 qr_code_path=qr_path,
                 signer_fingerprint=current_user.public_key_fingerprint

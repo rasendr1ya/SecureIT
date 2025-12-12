@@ -147,6 +147,15 @@ def embed_qr_to_pdf(
     signature_page = PdfReader(packet)
     writer.add_page(signature_page.pages[0])
 
+    # Add custom metadata for tampering detection
+    # Store original document hash and signature info
+    writer.add_metadata({
+        '/SecureIT_OriginalHash': signature_metadata.get('original_hash', ''),
+        '/SecureIT_SignerFingerprint': signature_metadata['signer_fingerprint'],
+        '/SecureIT_SignedAt': str(signature_metadata['signed_at']),
+        '/SecureIT_Version': '1.0'
+    })
+
     # Write output
     with open(output_path, 'wb') as output_file:
         writer.write(output_file)
@@ -156,30 +165,36 @@ def embed_qr_to_pdf(
 
 def extract_metadata_from_pdf(pdf_path: str) -> Optional[Dict]:
     """
-    Extract metadata from a PDF (if available)
+    Extract metadata from a PDF including SecureIT custom metadata
 
     Args:
         pdf_path (str): Path to PDF file
 
     Returns:
-        dict: PDF metadata or None
+        dict: PDF metadata including SecureIT custom fields or None
 
     Note:
-        This extracts basic PDF metadata, not our custom signature metadata.
-        Signature metadata is embedded in the QR code on the last page.
+        Extracts both standard PDF metadata and SecureIT custom metadata
+        used for tampering detection.
     """
     try:
         reader = PdfReader(pdf_path)
         metadata = reader.metadata
 
         if metadata:
-            return {
+            result = {
                 'title': metadata.get('/Title', ''),
                 'author': metadata.get('/Author', ''),
                 'creator': metadata.get('/Creator', ''),
                 'producer': metadata.get('/Producer', ''),
                 'subject': metadata.get('/Subject', ''),
+                # SecureIT custom metadata for tampering detection
+                'secureit_original_hash': metadata.get('/SecureIT_OriginalHash', ''),
+                'secureit_signer_fingerprint': metadata.get('/SecureIT_SignerFingerprint', ''),
+                'secureit_signed_at': metadata.get('/SecureIT_SignedAt', ''),
+                'secureit_version': metadata.get('/SecureIT_Version', ''),
             }
+            return result
         return None
     except Exception as e:
         print(f"Error extracting metadata: {e}")

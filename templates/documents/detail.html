@@ -58,7 +58,7 @@
                 {% if document.status == 'signed' and document.signature_metadata %}
                 <div class="detail-item">
                     <span class="detail-label">Signed On</span>
-                    <span class="detail-value">{{ document.signature_metadata.signed_at[:19] }}</span>
+                    <span class="detail-value">{{ document.signature_metadata.signed_at.strftime('%B %d, %Y at %H:%M:%S') }}</span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">Signer Fingerprint</span>

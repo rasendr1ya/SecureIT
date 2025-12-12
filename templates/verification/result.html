@@ -31,7 +31,7 @@
             </div>
             <div class="detail-item">
                 <span class="detail-label">Signed on</span>
-                <span class="detail-value">{{ result.document.signature_metadata.signed_at[:19] }}</span>
+                <span class="detail-value">{{ result.document.signature_metadata.signed_at.strftime('%B %d, %Y at %H:%M:%S') }}</span>
             </div>
             {% endif %}
             <div class="detail-item">
